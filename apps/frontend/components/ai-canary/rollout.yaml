@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: frontend
+  labels: { app: frontend }
+spec:
+  # 4 pods -> canary steps of 25% map to whole pods (1, 2, 4) behind the ELB.
+  # The HPA (patch-hpa.yaml) targets this Rollout and owns the replica count.
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: frontend }
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frontend
+    scaleDown: progressively
+  strategy:
+    canary:
+      # Controller adds rollouts-pod-template-hash to this Service's selector so it
+      # only ever points at canary pods. The analysis Job tests through it.
+      # The public 'frontend' LoadBalancer Service is NOT managed by Rollouts: users
+      # are split between stable and canary by pod count (25% -> 50% -> 100%).
+      canaryService: frontend-canary
+      maxUnavailable: 0
+      maxSurge: 1
+      steps:
+        - setWeight: 25
+        - pause: { duration: 20s }
+        - analysis:
+            templates:
+              - templateName: ai-canary-gate
+            args:
+              - name: step
+                value: "25%"
+        - setWeight: 50
+        - pause: { duration: 20s }
+        - analysis:
+            templates:
+              - templateName: ai-canary-gate
+            args:
+              - name: step
+                value: "50%"
+        - setWeight: 100

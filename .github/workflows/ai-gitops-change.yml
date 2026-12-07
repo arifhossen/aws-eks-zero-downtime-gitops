@@ -1,0 +1,60 @@
+name: ai-gitops-change
+
+# "AI writes the change": type a request in the Actions tab (Run workflow), Claude on
+# Amazon Bedrock edits the manifests, the guardrails are checked, and a PR is opened
+# against eks_demo. A human merges; Argo CD deploys; Argo Rollouts runs the AI-guarded canary.
+#
+# Needs (one-time):
+#   - IAM role awscd-gha-bedrock-demo (infra repo, modules/github-oidc) trusting this repo.
+#   - Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'What should change? e.g. "Ship release v2 of the blog"'
+        required: true
+        type: string
+
+permissions:
+  id-token: write       # AWS OIDC
+  contents: write       # push the ai/* branch
+  pull-requests: write  # open the PR
+
+concurrency:
+  group: ai-gitops-change
+  cancel-in-progress: false
+
+jobs:
+  propose-change:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eks_demo
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::579035389213:role/awscd-gha-bedrock-demo
+          aws-region: ap-southeast-1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          pip install -r ai/requirements.txt
+          curl -sfLo kustomize.tgz \
+            https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.4.3/kustomize_v5.4.3_linux_amd64.tar.gz
+          tar -xzf kustomize.tgz && sudo mv kustomize /usr/local/bin/ && rm kustomize.tgz
+
+      - name: Claude writes the change and opens a PR
+        env:
+          REQUEST: ${{ inputs.request }}   # passed as env, never interpolated into the script
+          GH_TOKEN: ${{ github.token }}
+          AWS_REGION: ap-southeast-1
+        run: |
+          git config user.name  "gitops-ai[bot]"
+          git config user.email "gitops-ai@users.noreply.github.com"
+          python ai/gitops_ai.py "$REQUEST" --pr | tee -a "$GITHUB_STEP_SUMMARY"
