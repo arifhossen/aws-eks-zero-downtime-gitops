@@ -12,3 +12,4 @@ patches:
 - path: patch-hpa.yaml
 - path: patch-configmap.yaml
 - path: patch-otel.yaml
+- path: patch-service.yaml
