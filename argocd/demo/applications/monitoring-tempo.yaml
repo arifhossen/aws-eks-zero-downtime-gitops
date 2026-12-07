@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: monitoring-tempo, namespace: argocd }
+spec:
+  project: awscd-demo
+  source:
+    repoURL: https://grafana.github.io/helm-charts
+    chart: tempo
+    targetRevision: "1.24.4" # <-- helm search repo grafana/tempo --versions | head
+    helm:
+      releaseName: tempo
+      values: |
+        tempo:
+          storage:
+            trace:
+              backend: s3
+              s3: { bucket: awscd-tempo-demo, region: us-east-1,endpoint: s3.us-east-1.amazonaws.com,insecure: false }
+        serviceAccount:
+          create: true
+          name: tempo
+          annotations: { eks.amazonaws.com/role-arn: arn:aws:iam::579035389213:role/awscd-irsa-tempo-demo }
+  destination:
+    { server: https://kubernetes.default.svc, namespace: monitoring-demo }
+  syncPolicy:
+    {
+      automated: { prune: true, selfHeal: true },
+      syncOptions: [CreateNamespace=true],
+    }

@@ -1,0 +1,29 @@
+# ArgoCD Helm values (dev) — config-as-code for the out-of-band `argocd` release.
+#
+# ArgoCD is NOT self-managed by GitOps here: it was installed manually with
+#   helm install argocd argo/argo-cd -n argocd   (chart argo-cd-10.9.5, appVersion v3.5.3)
+# with NO user-supplied values (pure chart defaults). This file captures the only
+# override we need, so the release stops drifting from Git. Apply it with:
+#
+#   helm repo add argo https://argoproj.github.io/argo-helm   # once
+#   helm upgrade argocd argo/argo-cd \
+#     --version 10.9.5 --namespace argocd \
+#     --reuse-values -f bootstrap/argocd/values.yaml
+#
+# WHY: on a CPU-saturated node (dev was at ~103% CPU) the repo-server and the
+# application-controller ran BestEffort (no requests) -> starved -> liveness probe
+# failed -> SIGKILL (exit 137), 12 restarts. During that churn the controller's
+# GenerateManifest gRPC call to repo-server hit DeadlineExceeded, which surfaced as
+# the kube-prometheus-stack Application stuck Unknown/ComparisonError. Rendering
+# itself was fast (1-3s), so the fix is guaranteed CPU shares + scheduling weight,
+# not a bigger timeout. CPU is request-only (no cpu limit) to avoid CFS throttling;
+# memory gets a limit to cap blast radius.
+repoServer:
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits:   { memory: 512Mi }
+
+controller:
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits:   { memory: 1Gi }

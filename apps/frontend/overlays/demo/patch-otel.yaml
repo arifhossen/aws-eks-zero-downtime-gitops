@@ -1,0 +1,16 @@
+# dev: export OTLP traces to Tempo (monitoring-demo). Env-only; the Node runtime
+# must load an OpenTelemetry SDK (e.g. --require ./otel.js) for spans to be sent.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      containers:
+        - name: frontend
+          env:
+            - { name: OTEL_TRACES_EXPORTER, value: otlp }
+            - { name: OTEL_EXPORTER_OTLP_PROTOCOL, value: http/protobuf }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://tempo.monitoring-demo.svc.cluster.local:4318" }
+            - { name: OTEL_SERVICE_NAME, value: frontend }

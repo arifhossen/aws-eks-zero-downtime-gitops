@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-storage
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"   # create the default StorageClass before PVC workloads
+spec:
+  project: awscd-demo
+  source:
+    repoURL: https://github.com/arifhossen/aws-eks-zero-downtime-gitops.git
+    targetRevision: eks_demo
+    path: platform/storage
+  destination: { server: https://kubernetes.default.svc, namespace: kube-system }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ ServerSideApply=true ]

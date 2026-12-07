@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: awscd-demo
+  namespace: argocd
+spec:
+  description: awscd demo workloads (single cluster = single env)
+  sourceRepos:
+    - https://github.com/arifhossen/aws-eks-zero-downtime-gitops.git
+    - https://grafana.github.io/helm-charts
+    - https://prometheus-community.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: awscd-demo
+    - server: https://kubernetes.default.svc
+      namespace: monitoring-demo
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }
+  namespaceResourceWhitelist:
+    - { group: "*", kind: "*" }

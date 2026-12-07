@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: grafana-dashboards, namespace: argocd }
+spec:
+  project: awscd-demo
+  source:
+    repoURL: https://github.com/arifhossen/aws-eks-zero-downtime-gitops.git
+    targetRevision: eks_demo
+    path: apps/grafana-dashboards/demo
+  destination:
+    { server: https://kubernetes.default.svc, namespace: monitoring-demo }
+  syncPolicy:
+    {
+      automated: { prune: true, selfHeal: true },
+      syncOptions: [CreateNamespace=true],
+    }

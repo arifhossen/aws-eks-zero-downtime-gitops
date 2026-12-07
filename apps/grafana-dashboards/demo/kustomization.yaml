@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring-demo
+# Grafana dashboards as code. Each JSON becomes a ConfigMap labeled grafana_dashboard="1",
+# which the kube-prometheus-stack Grafana sidecar auto-imports on every pod start -> the
+# dashboard survives reschedules / node reductions without relying on grafana.com egress.
+# uid is pinned inside the JSON (ad9wx69) so existing /d/<uid>/ links keep working.
+configMapGenerator:
+  - name: grafana-dashboard-k8s
+    files:
+      - k8s-dashboard.json
+  - name: grafana-dashboard-rds
+    files:
+      - rds-dashboard.json
+  # Application logs from Loki (uid awscd-app-logs-demo). Uses a loki datasource
+  # variable, so it auto-selects the provisioned Loki datasource at load.
+  - name: grafana-dashboard-app-logs
+    files:
+      - app-logs-dashboard.json
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"

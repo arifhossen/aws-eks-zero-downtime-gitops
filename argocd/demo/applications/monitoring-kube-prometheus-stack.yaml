@@ -1,0 +1,145 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: { name: monitoring-kube-prometheus-stack, namespace: argocd }
+spec:
+  project: awscd-demo
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "91.9.0" # <-- helm search repo prometheus-community/kube-prometheus-stack --versions | head
+    helm:
+      values: |
+        grafana:
+          service: { type: ClusterIP }
+          defaultDashboardsEnabled: true
+          # Permanent admin login: read from a pre-created Secret so ArgoCD sync never
+          # rotates it. Create it once (out-of-band, not tracked by Argo so it is not pruned):
+          #   kubectl -n monitoring-demo create secret generic grafana-admin-credentials \
+          #     --from-literal=admin-user=admin --from-literal=admin-password='<password>'
+          admin:
+            existingSecret: grafana-admin-credentials
+            userKey: admin-user
+            passwordKey: admin-password
+          ingress:
+            enabled: true
+            ingressClassName: alb
+            annotations:
+              alb.ingress.kubernetes.io/scheme: internet-facing
+              alb.ingress.kubernetes.io/target-type: ip
+              # dev: share ONE ALB across all apps. Every Ingress carrying this group.name
+              # is merged by the AWS LB Controller into a single ALB (tagged
+              # ingress.k8s.aws/stack=awscd-demo). The ALB routes by Host header (below).
+              alb.ingress.kubernetes.io/group.name: awscd-demo
+              # dev: HTTPS on the ALB, HTTP(80) redirected to HTTPS(443)
+              alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+              alb.ingress.kubernetes.io/ssl-redirect: '443'
+              # Wildcard *.awscommunityday.io cert; must cover grafana-eks-demo.awscommunityday.io. CNAME
+              # that host to the shared ALB's DNS name.
+              alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
+            hosts:
+              - grafana-eks-demo.awscommunityday.io
+            path: /
+            pathType: Prefix
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+          # IRSA: let Grafana assume an IAM role so the CloudWatch datasource below can use
+          # authType=default (pod credential chain) instead of static access keys. The role
+          # awscd-irsa-grafana-demo must be created in Terraform with a trust policy for
+          # this SA (system:serviceaccount:monitoring-demo:<grafana SA>) and CloudWatch read
+          # perms (CloudWatchReadOnlyAccess + logs:StartQuery/GetQueryResults/GetLogEvents).
+          serviceAccount:
+            create: true
+            annotations:
+              eks.amazonaws.com/role-arn: arn:aws:iam::579035389213:role/awscd-irsa-grafana-demo
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              url: http://loki-gateway.monitoring-demo.svc.cluster.local
+              access: proxy
+            - name: Tempo
+              type: tempo
+              url: http://tempo.monitoring-demo.svc.cluster.local:3200
+              access: proxy
+            - name: CloudWatch
+              type: cloudwatch
+              # Pin a stable uid: provisioned datasources without an explicit uid get a
+              # random one that changes every time Grafana reprovisions on a fresh pod
+              # (persistence is off), which would break dashboards referencing it. Dashboards
+              # as code reference datasource uid "cloudwatch".
+              uid: cloudwatch
+              access: proxy
+              jsonData:
+                # authType=default -> use the pod's AWS credential chain (IRSA role above).
+                # No access keys stored in Git.
+                authType: default
+                defaultRegion: us-east-1
+          # NOTE: the "K8s Dashboard" (grafana.com id 15661) is provisioned as code via the
+          # grafana-dashboards Application (apps/grafana-dashboards/demo) as a sidecar
+          # ConfigMap, not here. That approach pins the dashboard uid (ad9wx69) so existing
+          # /d/ad9wx69/ links keep working and needs no grafana.com egress at pod start.
+        # dev: the operator must not run BestEffort. On a CPU-saturated node it was
+        # starved at startup (17s to emit its first log) and killed by the zero-delay
+        # liveness probe before its :10250 TLS server bound -> CrashLoopBackOff. Requests
+        # give it guaranteed CPU shares + scheduling weight so it starts in time.
+        prometheusOperator:
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { memory: 256Mi }
+        # dev: no paging from dev -> skip Alertmanager (saves a pod + PVC)
+        alertmanager: { enabled: false }
+        # EKS has a managed control plane: these targets are not scrapeable -> drop the noise
+        kubeEtcd: { enabled: false }
+        kubeScheduler: { enabled: false }
+        kubeControllerManager: { enabled: false }
+        prometheus:
+          prometheusSpec:
+            retention: 5d          # dev: short history is enough (was 15d)
+            retentionSize: "8GB"
+            resources:
+              requests: { cpu: 150m, memory: 1Gi }
+              limits:   { memory: 2Gi }
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+        # Sync the Grafana admin login from AWS Secrets Manager instead of managing it
+        # out-of-band. ESO reads the grafana-admin-* keys from demo/awscd/aws/credentials
+        # and writes the grafana-admin-credentials Secret that grafana.admin.existingSecret
+        # (above) consumes. Add these keys to that SM secret:
+        #   grafana-admin-user, grafana-admin-password
+        extraManifests:
+          - apiVersion: external-secrets.io/v1beta1
+            kind: ExternalSecret
+            metadata:
+              name: grafana-admin-credentials
+              namespace: monitoring-demo
+            spec:
+              refreshInterval: 1h
+              secretStoreRef:
+                name: aws-secrets-manager
+                kind: ClusterSecretStore
+              target:
+                name: grafana-admin-credentials   # same Secret grafana.admin.existingSecret reads
+                creationPolicy: Owner
+                deletionPolicy: Retain             # CRD default: declare it so Argo stays InSync
+              data:
+                - secretKey: admin-user            # -> grafana.admin.userKey
+                  remoteRef:
+                    key: demo/awscd/aws/credentials
+                    property: grafana-admin-user
+                    # CRD defaults below: declared explicitly so Argo does not report drift
+                    conversionStrategy: Default
+                    decodingStrategy: None
+                    metadataPolicy: None
+                - secretKey: admin-password        # -> grafana.admin.passwordKey
+                  remoteRef:
+                    key: demo/awscd/aws/credentials
+                    property: grafana-admin-password
+                    conversionStrategy: Default
+                    decodingStrategy: None
+                    metadataPolicy: None
+  destination:
+    { server: https://kubernetes.default.svc, namespace: monitoring-demo }
+  syncPolicy:
+    {
+      automated: { prune: true, selfHeal: true },
+      syncOptions: [CreateNamespace=true, ServerSideApply=true],
+    }

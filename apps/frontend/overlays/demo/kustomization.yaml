@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: awscd-demo
+resources:
+- ../../base
+images:
+- name: app
+  newName: 579035389213.dkr.ecr.us-east-1.amazonaws.com/frontend_eks_ecr_repo_demo
+  newTag: ba0f9966e518f3ecda29d8bbf56be25d309c4ef6
+patches:
+- path: patch-ingress.yaml
+- path: patch-hpa.yaml
+- path: patch-configmap.yaml
+- path: patch-otel.yaml
