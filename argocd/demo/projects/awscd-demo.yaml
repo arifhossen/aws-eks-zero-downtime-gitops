@@ -9,6 +9,7 @@ spec:
     - https://github.com/arifhossen/aws-eks-zero-downtime-gitops.git
     - https://grafana.github.io/helm-charts
     - https://prometheus-community.github.io/helm-charts
+    - https://kubernetes-sigs.github.io/metrics-server/
   destinations:
     - server: https://kubernetes.default.svc
       namespace: awscd-demo
