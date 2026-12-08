@@ -11,7 +11,7 @@ spec:
         - name: frontend
           env:
             # Shown by /version.json and the X-Release header. Bump it to ship a release.
-            - { name: RELEASE, value: "v2" }
+            - { name: RELEASE, value: "v1" }
             # Demo-only fault injection: "on" makes ~30% of page requests return 503.
             # Use it to show the AI gate catching a bad release and rolling it back.
             - { name: CHAOS, value: "off" }
