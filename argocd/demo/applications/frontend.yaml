@@ -14,18 +14,12 @@ spec:
     namespace: awscd-demo
   syncPolicy:
     automated: { prune: true, selfHeal: true }
-    # SkipDryRunOnMissingResource: the Rollout/AnalysisTemplate CRDs arrive with the
-    # argo-rollouts Application; retry until they exist instead of failing the sync.
-    syncOptions: [CreateNamespace=true, SkipDryRunOnMissingResource=true]
+    syncOptions: [CreateNamespace=true]
     retry:
       limit: 10
       backoff: { duration: 15s, factor: 2, maxDuration: 3m }
   ignoreDifferences:
-    # Argo Rollouts holds the Deployment at 0 (workloadRef scaleDown) and the HPA
-    # scales the Rollout: neither replica count is owned by Git.
+    # The HPA scales the Deployment, so its replica count is not owned by Git.
     - group: apps
       kind: Deployment
-      jsonPointers: [/spec/replicas]
-    - group: argoproj.io
-      kind: Rollout
       jsonPointers: [/spec/replicas]

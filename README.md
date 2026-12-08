@@ -10,12 +10,6 @@ ECR by commit SHA, and bumps the image tag on the matching branch of this repo.
 | demo        | awscd_eks_cluster_demo  | us-east-1 (N. Virginia)   | eks_demo  | us-east-1      |
 | prod        | awscd_eks_cluster_prod | ap-southeast-1 (Singapore)| eks_prod | ap-southeast-1 |
 
-## AI-driven GitOps demo
-
-The demo frontend ships through an **AI-guarded canary** (Argo Rollouts + Claude on Amazon Bedrock),
-and changes can be **written by AI** as pull requests (`ai/gitops_ai.py`, the `ai-gitops-change`
-workflow, or Claude Code with `/gitops-change`). Stage runbook: [docs/ai-driven-gitops-demo.md](docs/ai-driven-gitops-demo.md).
-
 ## Namespaces per environment
 
 Workload ns `awscd-demo` / `awscd-prod`; monitoring ns `monitoring-demo` / `monitoring-prod`; ArgoCD control ns `argocd` (per cluster). Kubernetes namespaces use hyphens, not underscores.
