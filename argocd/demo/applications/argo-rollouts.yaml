@@ -1,0 +1,35 @@
+# Argo Rollouts controller + CRDs (Rollout, AnalysisTemplate, AnalysisRun).
+# Needed by the frontend's AI-guarded canary (apps/frontend/components/ai-canary).
+# Argo CD shows Rollout health and offers Resume / Abort / Promote-Full actions natively.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-rollouts
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: awscd-demo
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-rollouts
+    targetRevision: "2.43.12" # app v1.10.2 (helm search repo argo/argo-rollouts --versions | head)
+    helm:
+      values: |
+        installCRDs: true
+        keepCRDs: true
+        controller:
+          replicas: 1
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
+        # Use the kubectl plugin for the live view on stage:
+        #   kubectl argo rollouts get rollout frontend -n awscd-demo --watch
+        dashboard:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argo-rollouts
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

@@ -1,0 +1,13 @@
+# Canary-only Service. Argo Rollouts injects rollouts-pod-template-hash=<canary>
+# into the selector during a rollout, so requests here hit only the new version.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-canary
+  labels: { app: frontend }
+spec:
+  type: ClusterIP
+  selector: { app: frontend }
+  ports:
+    - port: 80
+      targetPort: 80

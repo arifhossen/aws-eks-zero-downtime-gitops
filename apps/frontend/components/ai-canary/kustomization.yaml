@@ -1,0 +1,36 @@
+# AI-guarded canary for the frontend (Argo Rollouts + Bedrock).
+#
+# Turns the plain Deployment into an Argo Rollouts canary WITHOUT downtime:
+#   * The Rollout points at the existing Deployment (workloadRef), so the pod
+#     template still lives in deployment.yaml and CI keeps bumping the image there.
+#   * scaleDown: progressively -> the Deployment is scaled to 0 only as Rollout
+#     pods become Ready, so traffic never drops during the migration.
+#   * Each canary step runs an AnalysisTemplate whose Job probes ONLY the canary
+#     pods (error rate + p95 latency), asks Claude on Amazon Bedrock to explain the
+#     result, and fails the step when a threshold is breached -> automatic rollback.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - rollout.yaml
+  - service-canary.yaml
+  - analysis-template.yaml
+  - serviceaccount.yaml
+
+configMapGenerator:
+  # nginx config template (rendered by the nginx image's envsubst entrypoint).
+  # Hash suffix ON: a config change rolls a new canary.
+  - name: frontend-nginx
+    files:
+      - default.conf.template=nginx/default.conf.template
+  # The analysis Job's script. Hash suffix OFF: it is referenced from the
+  # AnalysisTemplate (a CRD), which kustomize cannot rewrite names in.
+  - name: ai-canary-analyst
+    files:
+      - canary_analyst.py
+    options:
+      disableNameSuffixHash: true
+
+patches:
+  - path: patch-deployment.yaml
+  - path: patch-hpa.yaml

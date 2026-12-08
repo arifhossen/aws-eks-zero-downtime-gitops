@@ -1,0 +1,43 @@
+# Rendered at container start by the nginx image (envsubst on /etc/nginx/templates).
+# Only variables set in the container env are substituted (${RELEASE}, ${CHAOS});
+# nginx runtime variables such as $hostname are left alone.
+
+# Demo-only fault injection. ~30% of requests land in "hit"; they fail only when CHAOS=on.
+split_clients "${request_id}" $chaos_roll {
+    30%     hit;
+    *       miss;
+}
+map "$chaos_roll:${CHAOS}" $chaos_fail {
+    "hit:on"  1;
+    default   0;
+}
+
+server {
+    listen       80;
+    server_name  _;
+    root         /usr/share/nginx/html;
+
+    add_header X-Release "${RELEASE}" always;
+    add_header X-Pod $hostname always;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = /version.json {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        add_header X-Release "${RELEASE}" always;
+        add_header X-Pod $hostname always;
+        return 200 '{"release":"${RELEASE}","pod":"$hostname"}\n';
+    }
+
+    location / {
+        if ($chaos_fail) {
+            return 503;
+        }
+        try_files $uri $uri/ /index.html;
+    }
+}

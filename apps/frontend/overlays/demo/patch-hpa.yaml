@@ -2,5 +2,6 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata: { name: frontend }
 spec:
-  minReplicas: 1
-  maxReplicas: 1
+  # 4 pods so the AI-guarded canary can step 25% -> 50% -> 100% by whole pods.
+  minReplicas: 4
+  maxReplicas: 4
