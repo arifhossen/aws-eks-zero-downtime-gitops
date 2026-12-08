@@ -2,7 +2,7 @@
 
 1. Sends REQUESTS requests (CONCURRENCY at a time) to the canary pods only.
 2. Measures error rate and p95 latency and checks the page content.
-3. Asks Claude on Amazon Bedrock (bedrock-mantle endpoint, IRSA credentials) to
+3. Asks Claude on Amazon Bedrock (bedrock-runtime by default, IRSA credentials) to
    explain the result for humans: what happened, why it matters, what to do next.
 4. Exits 0 (pass) or 1 (fail). A failure fails the AnalysisRun, and Argo Rollouts
    aborts the rollout: the canary is scaled away and stable keeps serving.
@@ -29,7 +29,12 @@ MAX_ERROR_RATE = float(os.environ.get("MAX_ERROR_RATE", "0.02"))
 MAX_P95_MS = float(os.environ.get("MAX_P95_MS", "500"))
 EXPECT_TEXT = os.environ.get("EXPECT_TEXT", "")
 REGION = os.environ.get("AWS_REGION", "ap-southeast-1")
-MODEL = os.environ.get("BEDROCK_MODEL", "anthropic.claude-opus-5-5")
+# runtime: bedrock-runtime + global inference profile (works in ap-southeast-1, Global routing).
+# mantle:  bedrock-mantle (Claude in Amazon Bedrock), model id without the "global." prefix.
+ENDPOINT = os.environ.get("BEDROCK_ENDPOINT", "runtime")
+MODEL = os.environ.get("BEDROCK_MODEL") or (
+    "anthropic.claude-opus-5-5" if ENDPOINT == "mantle" else "global.anthropic.claude-opus-5-5"
+)
 AI_VETO = os.environ.get("AI_VETO", "false").lower() == "true"
 SLACK_WEBHOOK_URL = os.environ.get("SLACK_WEBHOOK_URL", "")
 
@@ -120,9 +125,13 @@ SYSTEM = (
 def ask_claude(m, gate, reasons):
     """Returns the model's structured verdict, or None if Bedrock is unavailable."""
     try:
-        from anthropic import AnthropicBedrockMantle
+        from anthropic import AnthropicBedrock, AnthropicBedrockMantle, BadRequestError
 
-        client = AnthropicBedrockMantle(aws_region=REGION)  # IRSA credentials via the AWS chain
+        # IRSA credentials via the default AWS chain
+        if ENDPOINT == "mantle":
+            client = AnthropicBedrockMantle(aws_region=REGION)
+        else:
+            client = AnthropicBedrock(aws_region=REGION)
         prompt = (
             f"Canary step: {STEP}\n"
             f"Threshold gate result: {gate}"
@@ -130,13 +139,21 @@ def ask_claude(m, gate, reasons):
             + "\nMeasurements (JSON):\n"
             + json.dumps(m, indent=2)
         )
-        response = client.messages.create(
+        params = dict(
             model=MODEL,
             max_tokens=4000,
             system=SYSTEM,
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": VERDICT_SCHEMA}},
             messages=[{"role": "user", "content": prompt}],
         )
+        try:
+            response = client.messages.create(**params)
+        except BadRequestError as e:
+            if "effort" not in str(e):
+                raise
+            # Some Bedrock deployments reject output_config.effort: retry with the default.
+            params["output_config"] = {"format": params["output_config"]["format"]}
+            response = client.messages.create(**params)
         if response.stop_reason == "refusal":
             print("[ai] model declined to answer; using the threshold verdict only")
             return None
@@ -183,7 +200,7 @@ def main():
     print(f"  errors {m['errors']}/{m['requests']} ({m['error_rate']:.1%})   p95 {m['p95_ms']:.0f} ms   release {','.join(m['releases_seen'])}")
     if ai:
         print(bar)
-        print(f"  Claude on Amazon Bedrock ({MODEL}):")
+        print(f"  Claude on Amazon Bedrock ({MODEL}, {ENDPOINT}):")
         print(f"  {ai['headline']}")
         print(f"  {ai['explanation']}")
         print(f"  Likely cause: {ai['likely_cause']}")

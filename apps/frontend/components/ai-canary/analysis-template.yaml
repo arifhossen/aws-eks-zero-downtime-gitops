@@ -54,7 +54,9 @@ spec:
                       - { name: MAX_P95_MS, value: "500" }
                       - { name: EXPECT_TEXT, value: "CloudStack Dhaka" }
                       - { name: AWS_REGION, value: "ap-southeast-1" }
-                      - { name: BEDROCK_MODEL, value: "anthropic.claude-opus-5-5" }
+                      # bedrock-runtime + Global inference profile: the routing Singapore offers.
+                      - { name: BEDROCK_ENDPOINT, value: "runtime" }
+                      - { name: BEDROCK_MODEL, value: "global.anthropic.claude-opus-5-5" }
                       - { name: AI_VETO, value: "false" }
                       # Optional: post the AI verdict to Slack. Create the Secret to enable:
                       #   kubectl -n awscd-demo create secret generic ai-canary-slack --from-literal=webhook-url=https://hooks.slack.com/...

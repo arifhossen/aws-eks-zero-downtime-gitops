@@ -170,6 +170,7 @@ kubectl argo rollouts promote frontend -n awscd-demo --full     # skip the remai
 |---|---|
 | `[ai] Bedrock call failed ... AccessDenied` in the gate | IRSA role not applied, or SA annotation wrong. `kubectl -n awscd-demo get sa canary-analyst -o yaml` |
 | `[ai] Bedrock call failed ... model` / 403 on the model | Enable Claude Opus 5.5 in Bedrock *Model access* (ap-southeast-1) |
+| `404 The model ... does not exist` | Singapore serves Opus 5.5 through **Global** routing on `bedrock-runtime`. Use the defaults (`--endpoint runtime`, model `global.anthropic.claude-opus-5-5`). `--endpoint mantle` only works where bedrock-mantle serves the model for your account |
 | Gate Job stuck `Pending` / `ImagePullBackOff` | Nodes need egress to `public.ecr.aws` and PyPI; check `kubectl -n awscd-demo describe pod -l app=ai-canary-analyst` |
 | Gate fails with `no-response` errors | No canary endpoints: `kubectl -n awscd-demo get endpoints frontend-canary` |
 | Argo CD `frontend` sync error "no matches for kind Rollout" | Argo Rollouts not installed yet; the app retries for about 3 minutes. Check the `argo-rollouts` app |

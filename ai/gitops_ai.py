@@ -6,7 +6,7 @@
 
 Flow:
   1. Reads CLAUDE.md (the rules) and the frontend manifests.
-  2. Asks Claude (bedrock-mantle endpoint, your AWS credentials) for the change as
+  2. Asks Claude on Amazon Bedrock (your AWS credentials) for the change as
      structured JSON: PR title, body, risk notes and full new file contents.
   3. Refuses any path outside apps/frontend/, writes the files and renders the overlay
      with kustomize.
@@ -17,8 +17,14 @@ Flow:
 Argo CD deploys only after the PR is merged; Argo Rollouts then runs the AI-guarded canary.
 
 Needs: Python 3.10+, `pip install -r ai/requirements.txt`, git, kustomize (or kubectl),
-gh (for --pr), and AWS credentials allowed bedrock-mantle:CreateInference
-(e.g. `export AWS_PROFILE=developersandbox`).
+gh (for --pr), and AWS credentials allowed bedrock:InvokeModel* on the Claude
+inference profile (e.g. `export AWS_PROFILE=developersandbox`).
+
+Bedrock endpoint (--endpoint / BEDROCK_ENDPOINT):
+  runtime (default)  bedrock-runtime, model global.anthropic.claude-opus-5-5. Works in every
+                     region that offers Global routing, including ap-southeast-1 (Singapore).
+  mantle             bedrock-mantle (Claude in Amazon Bedrock), model anthropic.claude-opus-5-5,
+                     only where that endpoint serves the model for your account.
 """
 
 import argparse
@@ -32,13 +38,17 @@ import subprocess
 import sys
 
 import yaml
-from anthropic import AnthropicBedrockMantle
+from anthropic import AnthropicBedrock, AnthropicBedrockMantle, BadRequestError
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EDITABLE_PREFIX = "apps/frontend/"
 OVERLAY = "apps/frontend/overlays/demo"
 BASE_BRANCH = os.environ.get("GITOPS_BASE_BRANCH", "eks_demo")
 CONTEXT_SUFFIXES = {".yaml", ".yml", ".template"}
+DEFAULT_MODELS = {
+    "runtime": "global.anthropic.claude-opus-5-5",
+    "mantle": "anthropic.claude-opus-5-5",
+}
 
 CHANGE_SCHEMA = {
     "type": "object",
@@ -91,18 +101,33 @@ def collect_context():
     return rules, files
 
 
-def ask_claude(request, rules, files, region, model):
-    client = AnthropicBedrockMantle(aws_region=region)
+def make_client(endpoint, region):
+    if endpoint == "mantle":
+        return AnthropicBedrockMantle(aws_region=region)
+    return AnthropicBedrock(aws_region=region)
+
+
+def ask_claude(request, rules, files, region, model, endpoint):
+    client = make_client(endpoint, region)
     listing = "\n\n".join(f"<file path=\"{k}\">\n{v}</file>" for k, v in files.items())
     user = f"<rules>\n{rules}\n</rules>\n\n<manifests>\n{listing}\n</manifests>\n\n<request>{request}</request>"
-    with client.messages.stream(
+    params = dict(
         model=model,
         max_tokens=32000,
         system=SYSTEM,
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": CHANGE_SCHEMA}},
         messages=[{"role": "user", "content": user}],
-    ) as stream:
-        msg = stream.get_final_message()
+    )
+    try:
+        with client.messages.stream(**params) as stream:
+            msg = stream.get_final_message()
+    except BadRequestError as e:
+        if "effort" not in str(e):
+            raise
+        # Some Bedrock deployments reject output_config.effort: retry with the model's default.
+        params["output_config"] = {"format": params["output_config"]["format"]}
+        with client.messages.stream(**params) as stream:
+            msg = stream.get_final_message()
     if msg.stop_reason == "refusal":
         sys.exit("Claude declined this request.")
     if msg.stop_reason == "max_tokens":
@@ -158,15 +183,17 @@ def main():
     ap.add_argument("request", help='what to change, e.g. "ship release v2 of the blog"')
     ap.add_argument("--pr", action="store_true", help="commit, push and open a pull request")
     ap.add_argument("--region", default=os.environ.get("AWS_REGION", "ap-southeast-1"))
-    ap.add_argument("--model", default=os.environ.get("BEDROCK_MODEL", "anthropic.claude-opus-5-5"))
+    ap.add_argument("--endpoint", choices=["runtime", "mantle"], default=os.environ.get("BEDROCK_ENDPOINT", "runtime"))
+    ap.add_argument("--model", default=os.environ.get("BEDROCK_MODEL"), help="default depends on --endpoint")
     args = ap.parse_args()
+    args.model = args.model or DEFAULT_MODELS[args.endpoint]
 
     if sh("git", "status", "--porcelain", "--", "apps/frontend").strip():
         sys.exit("apps/frontend has uncommitted changes; commit or stash them first")
 
     rules, files = collect_context()
-    print(f"Asking {args.model} on Amazon Bedrock ({args.region}) ...")
-    plan = ask_claude(args.request, rules, files, args.region, args.model)
+    print(f"Asking {args.model} on Amazon Bedrock ({args.endpoint}, {args.region}) ...")
+    plan = ask_claude(args.request, rules, files, args.region, args.model, args.endpoint)
 
     print(f"\n  {plan['pr_title']}   [risk: {plan['risk_level']}]")
     for note in plan["risk_notes"]:
