@@ -1,2 +1,0 @@
-anthropic[bedrock]>=2.18,<3
-pyyaml>=6
