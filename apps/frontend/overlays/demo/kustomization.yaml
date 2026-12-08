@@ -3,13 +3,13 @@ kind: Kustomization
 namespace: awscd-demo
 resources:
 - ../../base
-components:
 # AI-guarded canary: Argo Rollouts + Bedrock analysis (see the component's kustomization.yaml)
+components:
 - ../../components/ai-canary
 images:
 - name: app
   newName: 579035389213.dkr.ecr.ap-southeast-1.amazonaws.com/frontend_eks_ecr_repo_demo
-  newTag: 5d268198e602000ce1cd264df629d6e04278f3dd
+  newTag: 605880df6921e8bec306f015039c21e0c2fe7207
 patches:
 - path: patch-ingress.yaml
 - path: patch-hpa.yaml
