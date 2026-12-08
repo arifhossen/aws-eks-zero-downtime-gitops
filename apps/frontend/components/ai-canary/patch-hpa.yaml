@@ -8,5 +8,5 @@ spec:
     apiVersion: argoproj.io/v1alpha1
     kind: Rollout
     name: frontend
-  minReplicas: 4
+  minReplicas: 2
   maxReplicas: 4
