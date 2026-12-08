@@ -4,6 +4,7 @@ metadata:
   name: frontend
   labels: { app: frontend }
 spec:
+  replicas: 1   # one-time seed off 0; HPA (min 1, max 2) takes over once pods are Ready
   selector:
     matchLabels: { app: frontend }
   strategy:
