@@ -13,8 +13,8 @@ spec:
   template:
     metadata:
       labels: { app: frontend }
-    annotations:
-      demo/release: "v2-healthy"
+      annotations:
+        demo/release: "v2-healthy"
     spec:
       terminationGracePeriodSeconds: 60
       containers:
