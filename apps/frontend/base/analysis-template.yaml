@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: frontend-canary-health
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: canary-pods-ready
+      initialDelay: 30s
+      interval: 15s
+      count: 4
+      failureLimit: 0
+      successCondition: result[0] >= 1
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring-demo.svc.cluster.local:9090
+          query: |
+            sum(kube_pod_status_ready{namespace="awscd-demo",condition="true",pod=~"frontend-{{args.canary-hash}}-.*"})
+            / count(kube_pod_status_ready{namespace="awscd-demo",condition="true",pod=~"frontend-{{args.canary-hash}}-.*"})
+    - name: canary-no-restarts
+      initialDelay: 30s
+      interval: 15s
+      count: 4
+      failureLimit: 0
+      successCondition: result[0] < 1
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring-demo.svc.cluster.local:9090
+          query: |
+            sum(kube_pod_container_status_restarts_total{namespace="awscd-demo",pod=~"frontend-{{args.canary-hash}}-.*"}) or vector(0)
