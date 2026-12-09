@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller
+  namespace: argocd
+  annotations:
+    # Must exist before any alb Ingress can be satisfied: it provisions the shared
+    # ALB and creates the `alb` IngressClass. Sync it early (ahead of workloads).
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  project: awscd-demo
+  source:
+    repoURL: https://aws.github.io/eks-charts
+    chart: aws-load-balancer-controller
+    targetRevision: "3.7.1" # <-- helm search repo eks/aws-load-balancer-controller --versions | head
+    helm:
+      releaseName: aws-load-balancer-controller
+      values: |
+        # Required: lets the controller tag/find AWS resources for THIS cluster.
+        clusterName: awscd_eks_cluster_demo
+        region: ap-southeast-1
+        vpcId: vpc-0a1dbba4af6f8489a
+        # IRSA: assume the IAM role (created in Terraform) that grants elbv2/ec2
+        # permissions to create and manage ALBs. The role's trust policy pins this
+        # exact SA: system:serviceaccount:kube-system:aws-load-balancer-controller.
+        serviceAccount:
+          create: true
+          name: aws-load-balancer-controller
+          annotations:
+            eks.amazonaws.com/role-arn: arn:aws:iam::579035389213:role/awscd-irsa-alb-controller-demo
+        # Create the `alb` IngressClass our Ingresses reference (frontend, grafana,
+        # argocd-server). Without this, every alb Ingress sits with no address.
+        ingressClass: alb
+        createIngressClassResource: true
+        # HA: two replicas so a node drain / rollout never leaves Ingresses
+        # unreconciled (matches this repo's zero-downtime posture).
+        replicaCount: 2
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { memory: 256Mi }
+  destination: { server: https://kubernetes.default.svc, namespace: kube-system }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

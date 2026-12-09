@@ -10,6 +10,7 @@ spec:
     - https://grafana.github.io/helm-charts
     - https://prometheus-community.github.io/helm-charts
     - https://kubernetes-sigs.github.io/metrics-server/
+    - https://aws.github.io/eks-charts
   destinations:
     - server: https://kubernetes.default.svc
       namespace: awscd-demo
