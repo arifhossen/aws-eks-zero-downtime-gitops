@@ -10,7 +10,7 @@ metadata:
 spec:
   ingressClassName: alb
   rules:
-    - host: app-eks-demo.graaho.social # set per overlay (patch-ingress.yaml)
+    - host: awscd-app-demo.graaho.social # set per overlay (patch-ingress.yaml)
       http:
         paths:
           - path: /
