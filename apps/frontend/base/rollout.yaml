@@ -5,6 +5,7 @@ metadata:
   labels: { app: frontend }
 spec:
   revisionHistoryLimit: 2
+  progressDeadlineSeconds: 120
   workloadRef:
     apiVersion: apps/v1
     kind: Deployment
@@ -12,14 +13,15 @@ spec:
     scaleDown: progressively
   strategy:
     canary:
+      analysis:
+        startingStep: 0
+        templates:
+          - templateName: frontend-canary-health
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
       steps:
         - setWeight: 50
-        - analysis:
-            templates:
-              - templateName: frontend-canary-health
-            args:
-              - name: canary-hash
-                valueFrom:
-                  podTemplateHashValue: Latest
-        - pause: { duration: 30s }
+        - pause: { duration: 90s }
         - setWeight: 100
