@@ -10,7 +10,7 @@ metadata:
 spec:
   ingressClassName: alb
   rules:
-    - host: PLACEHOLDER.awscommunityday.io   # set per overlay (patch-ingress.yaml)
+    - host: app-eks-demo.graaho.social # set per overlay (patch-ingress.yaml)
       http:
         paths:
           - path: /
