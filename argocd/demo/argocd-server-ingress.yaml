@@ -19,13 +19,13 @@ metadata:
     # they do NOT conflict with the other apps sharing this ALB.
     alb.ingress.kubernetes.io/backend-protocol: HTTPS
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
-    # ACM cert must cover argocd-eks-demo.graaho.social. CNAME that host
+    # ACM cert must cover awscd-argocd-demo.graaho.social. CNAME that host
     # to the shared ALB's DNS name.
     alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-southeast-1:579035389213:certificate/3216c828-e608-4980-8d80-4aef81b0908d
 spec:
   ingressClassName: alb
   rules:
-    - host: argocd-eks-demo.graaho.social
+    - host: awscd-argocd-demo.graaho.social
       http:
         paths:
           - path: /
