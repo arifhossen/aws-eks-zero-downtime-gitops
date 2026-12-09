@@ -3,8 +3,10 @@ kind: Deployment
 metadata:
   name: frontend
   labels: { app: frontend }
+  annotations:
+    demo/release: "v2-healthy"
 spec:
-  replicas: 0   # pods now come from the Rollout (workloadRef)
+  replicas: 0 # pods now come from the Rollout (workloadRef)
   selector:
     matchLabels: { app: frontend }
   strategy:
@@ -17,7 +19,7 @@ spec:
       terminationGracePeriodSeconds: 60
       containers:
         - name: frontend
-          image: app   # replaced per overlay by kustomize (ECR repo : commit SHA)
+          image: app # replaced per overlay by kustomize (ECR repo : commit SHA)
           ports:
             - containerPort: 80
           envFrom:
@@ -31,7 +33,7 @@ spec:
             periodSeconds: 10
           lifecycle:
             preStop:
-              exec: { command: ["sh","-c","sleep 10"] }
+              exec: { command: ["sh", "-c", "sleep 10"] }
           resources:
             requests: { cpu: 100m, memory: 256Mi }
-            limits:   { cpu: "1",  memory: 512Mi }
+            limits: { cpu: "1", memory: 512Mi }
