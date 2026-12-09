@@ -2,4 +2,4 @@ apiVersion: v1
 kind: ConfigMap
 metadata: { name: frontend-config }
 data:
-  NEXT_PUBLIC_API_BASE_URL: "https://api-demo.awscommunityday.io"   # overlay patches per env
+  NEXT_PUBLIC_API_BASE_URL: "https://api-demo.graaho.social" # overlay patches per env

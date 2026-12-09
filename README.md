@@ -51,7 +51,7 @@ Create the branches before first sync:
 
 ## Replace before first sync (placeholders)
 
-- Ingress hosts: *.awscommunityday.io -> real hostnames per env (ACM cert per region).
+- Ingress hosts: *.graaho.social -> real hostnames per env (ACM cert per region).
 - IRSA role ARNs: awscd-irsa-loki-demo / awscd-irsa-tempo-demo (ap-southeast-1), awscd-irsa-loki-prod / awscd-irsa-tempo-prod (ap-southeast-1).
 - Helm chart versions: REPLACE_WITH_CHART_VERSION.
 - Secrets Manager keys: demo/awscd/<app> in ap-southeast-1, prod/awscd/<app> in ap-southeast-1.
