@@ -35,7 +35,7 @@ spec:
               alb.ingress.kubernetes.io/ssl-redirect: '443'
               # Wildcard *.awscommunityday.io cert; must cover grafana-eks-demo.awscommunityday.io. CNAME
               # that host to the shared ALB's DNS name.
-              alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
+              alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-southeast-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
             hosts:
               - grafana-eks-demo.awscommunityday.io
             path: /
@@ -72,7 +72,7 @@ spec:
                 # authType=default -> use the pod's AWS credential chain (IRSA role above).
                 # No access keys stored in Git.
                 authType: default
-                defaultRegion: us-east-1
+                defaultRegion: ap-southeast-1
           # NOTE: the "K8s Dashboard" (grafana.com id 15661) is provisioned as code via the
           # grafana-dashboards Application (apps/grafana-dashboards/demo) as a sidecar
           # ConfigMap, not here. That approach pins the dashboard uid (ad9wx69) so existing

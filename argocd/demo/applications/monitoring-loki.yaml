@@ -24,7 +24,7 @@ spec:
           storage:
             type: s3
             bucketNames: { chunks: awscd-loki-demo, ruler: awscd-loki-demo, admin: awscd-loki-demo }
-            s3: { region: us-east-1 }
+            s3: { region: ap-southeast-1 }
         singleBinary: { replicas: 1 }
         backend: { replicas: 0 }
         read: { replicas: 0 }

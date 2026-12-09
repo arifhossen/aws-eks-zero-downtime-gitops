@@ -9,10 +9,10 @@ metadata:
     alb.ingress.kubernetes.io/group.name: awscd-demo
     # dev: HTTPS on the ALB, HTTP(80) redirected to HTTPS(443)
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
-    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
     # Wildcard *.awscommunityday.io cert; must cover app-eks-demo.awscommunityday.io. CNAME that host
     # to the shared ALB's DNS name.
-    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-southeast-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
 spec:
   # Default action for the shared ALB listener: if NO host/path rule in the
   # awscd-demo group matches, fall back to the frontend target group

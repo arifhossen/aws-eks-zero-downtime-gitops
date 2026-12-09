@@ -7,7 +7,7 @@ ECR by commit SHA, and bumps the image tag on the matching branch of this repo.
 
 | Environment | Cluster              | Region                    | Branch   | ECR region     |
 |-------------|----------------------|---------------------------|----------|----------------|
-| demo        | awscd_eks_cluster_demo  | us-east-1 (N. Virginia)   | eks_demo  | us-east-1      |
+| demo        | awscd_eks_cluster_demo  | ap-southeast-1 (N. Virginia)   | eks_demo  | ap-southeast-1      |
 | prod        | awscd_eks_cluster_prod | ap-southeast-1 (Singapore)| eks_prod | ap-southeast-1 |
 
 ## Namespaces per environment
@@ -18,7 +18,7 @@ Workload ns `awscd-demo` / `awscd-prod`; monitoring ns `monitoring-demo` / `moni
 
     apps/<app>/base/                  # deployment, service, ingress, hpa, pdb
     apps/<app>/overlays/{demo,prod}/  # namespace awscd-<env>, region ECR image, ingress host, hpa bounds, patches
-    argocd/demo/{projects,applications}/  # demo cluster ArgoCD: apps + monitoring (us-east-1 buckets)
+    argocd/demo/{projects,applications}/  # demo cluster ArgoCD: apps + monitoring (ap-southeast-1 buckets)
     argocd/prod/{projects,applications}/  # prod cluster ArgoCD: apps + monitoring (ap-southeast-1 buckets)
     root-app-demo.yaml               # app-of-apps for the DEMO cluster ArgoCD
     root-app-prod.yaml               # app-of-apps for the PROD cluster ArgoCD
@@ -52,9 +52,9 @@ Create the branches before first sync:
 ## Replace before first sync (placeholders)
 
 - Ingress hosts: *.awscommunityday.io -> real hostnames per env (ACM cert per region).
-- IRSA role ARNs: awscd-irsa-loki-demo / awscd-irsa-tempo-demo (us-east-1), awscd-irsa-loki-prod / awscd-irsa-tempo-prod (ap-southeast-1).
+- IRSA role ARNs: awscd-irsa-loki-demo / awscd-irsa-tempo-demo (ap-southeast-1), awscd-irsa-loki-prod / awscd-irsa-tempo-prod (ap-southeast-1).
 - Helm chart versions: REPLACE_WITH_CHART_VERSION.
-- Secrets Manager keys: demo/awscd/<app> in us-east-1, prod/awscd/<app> in ap-southeast-1.
+- Secrets Manager keys: demo/awscd/<app> in ap-southeast-1, prod/awscd/<app> in ap-southeast-1.
 
 ## Validate locally
 

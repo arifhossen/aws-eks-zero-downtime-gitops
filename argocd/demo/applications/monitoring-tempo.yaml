@@ -14,7 +14,7 @@ spec:
           storage:
             trace:
               backend: s3
-              s3: { bucket: awscd-tempo-demo, region: us-east-1,endpoint: s3.us-east-1.amazonaws.com,insecure: false }
+              s3: { bucket: awscd-tempo-demo, region: ap-southeast-1,endpoint: s3.ap-southeast-1.amazonaws.com,insecure: false }
         serviceAccount:
           create: true
           name: tempo

@@ -12,7 +12,7 @@ metadata:
     alb.ingress.kubernetes.io/group.name: awscd-demo
     # dev: HTTPS on the ALB, HTTP(80) redirected to HTTPS(443)
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
-    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
     # argocd-server terminates TLS itself, so the ALB must re-encrypt to the backend
     # (point at the service's https port below). This avoids changing ArgoCD's own config.
     # NOTE: backend-protocol / healthcheck-path are target-group-level (per-rule), so
@@ -21,7 +21,7 @@ metadata:
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
     # Wildcard *.awscommunityday.io cert; must cover argocd-eks-demo.awscommunityday.io. CNAME that host
     # to the shared ALB's DNS name.
-    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-southeast-1:579035389213:certificate/3dab0239-9fe4-43f6-8d65-fdd8258963f7
 spec:
   ingressClassName: alb
   rules:
@@ -33,4 +33,4 @@ spec:
             backend:
               service:
                 name: argocd-server
-                port: { number: 443 }   # https port; re-encrypt target for backend-protocol: HTTPS
+                port: { number: 443 } # https port; re-encrypt target for backend-protocol: HTTPS
