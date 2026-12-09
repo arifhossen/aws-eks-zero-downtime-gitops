@@ -10,8 +10,8 @@ metadata:
     # dev: HTTPS on the ALB, HTTP(80) redirected to HTTPS(443)
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
     alb.ingress.kubernetes.io/ssl-redirect: "443"
-    # Wildcard *.awscommunityday.io cert; must cover app-eks-demo.awscommunityday.io. CNAME that host
-    # to the shared ALB's DNS name.
+    # ACM cert must cover app-eks-demo.graaho.social. CNAME that host to the shared ALB's
+    # DNS name.
     alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-southeast-1:579035389213:certificate/3216c828-e608-4980-8d80-4aef81b0908d
 spec:
   # Default action for the shared ALB listener: if NO host/path rule in the
