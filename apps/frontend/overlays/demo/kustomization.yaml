@@ -6,7 +6,7 @@ resources:
 images:
 - name: app
   newName: 579035389213.dkr.ecr.ap-southeast-1.amazonaws.com/frontend_eks_ecr_repo_demo
-  newTag: 311429b6393c24bb2117732f28041a913c85f7eb
+  newTag: a969dc54d4310440e398244379a6bc8300a9666d
 patches:
 - path: patch-ingress.yaml
 - path: patch-hpa.yaml
