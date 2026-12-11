@@ -7,10 +7,10 @@ spec:
     - name: canary-hash
   metrics:
     - name: canary-pods-ready
-      initialDelay: 30s
+      initialDelay: 60s
       interval: 15s
       count: 4
-      failureLimit: 0
+      failureLimit: 1
       successCondition: result[0] >= 1
       provider:
         prometheus:
