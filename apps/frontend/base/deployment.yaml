@@ -14,7 +14,7 @@ spec:
     metadata:
       labels: { app: frontend }
       annotations:
-        demo/release: "v2-healthy"
+        demo/release: "v3-canary-gate"
     spec:
       terminationGracePeriodSeconds: 60
       containers:
