@@ -1,5 +1,17 @@
 # aws-eks-zero-downtime-gitops
 
+> ## 🎤 Zero-Downtime at Scale on AWS
+> ### AI-Driven GitOps with Argo CD and Amazon EKS
+>
+> **Speaker:** Arif Hossen
+> **Event:** AWS Community Day Bangladesh 2026
+> **Date:** 12 December 2026
+> **Venue:** IUB, Dhaka
+>
+> *This repository is the live demonstration that accompanies the talk.*
+
+---
+
 GitOps manifest repository for the **AWS Community Day** EKS demo — the single source of
 truth for the desired state of the demo cluster. **Argo CD is the only actor that applies
 to the cluster.** CI (living in each application's own repo) builds images, pushes them to
@@ -9,6 +21,18 @@ change onto the cluster. Nothing is ever applied by hand with `kubectl`.
 The headline goal is **zero-downtime delivery**: a progressive, metric-gated Argo Rollouts
 canary, wrapped in guardrails (`maxUnavailable: 0`, readiness/liveness probes, `preStop`
 drain, and a PodDisruptionBudget) so no request is dropped during a release or a node drain.
+
+---
+
+## Related repositories
+
+The demo spans three repositories, each with a single responsibility:
+
+| Repository | Responsibility |
+|------------|----------------|
+| [aws-eks-zero-downtime-infra](https://github.com/arifhossen/aws-eks-zero-downtime-infra) | Terraform: EKS cluster, VPC, ECR, IRSA roles, ACM, S3 buckets |
+| [aws-eks-zero-downtime-gitops](https://github.com/arifhossen/aws-eks-zero-downtime-gitops) | **This repo** — Kubernetes manifests reconciled by Argo CD |
+| [aws-eks-zero-downtime-frontend](https://github.com/arifhossen/aws-eks-zero-downtime-frontend) | Frontend app source + CI that builds the image and bumps the tag here |
 
 ---
 
