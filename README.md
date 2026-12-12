@@ -42,7 +42,7 @@ The demo spans three repositories, each with a single responsibility:
 |------------------|-----------------------------------------------------------------------|
 | Cluster          | `awscd_eks_cluster_demo`                                               |
 | Region           | `ap-southeast-1` (Singapore)                                          |
-| AWS account      | `579035389213`                                                        |
+| AWS account      | `xxxxxxxxxxxx`                                                         |
 | Git branch       | `eks_demo` (Argo CD tracks this branch)                               |
 | ECR repository   | `.../frontend_eks_ecr_repo_demo` (image tag = app commit SHA)        |
 | Base domain      | `*.graaho.social` (ACM cert on the shared ALB)                       |
